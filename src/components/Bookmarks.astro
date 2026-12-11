@@ -1,70 +1,297 @@
 ---
-// Bookmarks component (scaffold).
-//
-// The markup below renders during the static build. The dynamic behavior —
-// adding a bookmark, generating a short slug, and persisting to the browser —
-// must run ONLY in the client-side <script> boundary at the bottom of this
-// file. Astro runs that script in the browser, never during the build, so
-// browser-only APIs are safe there.
-//
-// You will implement the behavior in Step 3.
 ---
-<form id="add-bookmark">
-  <div class="field">
-    <label for="url">Link to save</label>
-    <input
-      id="url"
-      name="url"
-      type="text"
-      inputmode="url"
-      autocomplete="off"
-      spellcheck="false"
-      placeholder="https://example.com"
-      required
-    />
+<section class="manager" aria-label="Bookmark manager">
+  <div class="eyebrow"><span aria-hidden="true">✦</span> YOUR PERSONAL LINK LIBRARY</div>
+  <h2 class="manager-title">Keep the good links close.</h2>
+  <p class="manager-copy">Save a URL and give it a little mona- magic. Your library stays right here on this device.</p>
+
+  <form id="add-bookmark">
+    <div class="field">
+      <label for="url">Link to save</label>
+      <input
+        id="url"
+        name="url"
+        type="text"
+        inputmode="url"
+        autocomplete="url"
+        spellcheck="false"
+        placeholder="www.example.com"
+        required
+      />
+    </div>
+    <button type="submit">Add bookmark <span aria-hidden="true">→</span></button>
+  </form>
+
+  <p class="hint">A missing protocol is okay; we’ll add <code>https://</code> for you.</p>
+  <p id="bookmark-status" class="status" role="status" aria-live="polite"></p>
+
+  <p id="empty-state" class="empty">No bookmarks yet — add your first link above.</p>
+
+  <div id="list-header" class="list-header" hidden>
+    <h3 class="list-title">Saved bookmarks</h3>
+    <button id="clear-all" type="button" class="clear">Clear all</button>
   </div>
-  <button type="submit">Add bookmark</button>
-</form>
 
-<p class="hint">Paste a URL and select <strong>Add bookmark</strong> to generate its short <code>mona-</code> slug.</p>
+  <ul id="bookmark-list" aria-label="Saved bookmarks" aria-live="polite"></ul>
+</section>
 
-<p id="empty-state" class="empty">No bookmarks yet — add your first link above.</p>
-
-<div id="list-header" hidden>
-  <h2 class="list-title">Saved bookmarks</h2>
-  <button id="clear-all" type="button" class="clear">Clear all</button>
-</div>
-
-<ul id="bookmark-list" aria-label="Saved bookmarks" aria-live="polite">
-  <!-- Bookmarks render here in the browser. -->
-</ul>
+<style>
+  .manager {
+    padding: clamp(1.25rem, 5vw, 2rem);
+    border: 1px solid var(--border);
+    border-radius: 1.15rem;
+    background:
+      radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%),
+      color-mix(in srgb, Canvas 96%, currentColor);
+    box-shadow: 0 1.25rem 3rem color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--accent);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+  .eyebrow span { font-size: 1rem; }
+  .manager-title {
+    margin: 0.7rem 0 0.35rem;
+    font-family: var(--font-head);
+    font-size: clamp(1.4rem, 4vw, 1.8rem);
+    letter-spacing: -0.035em;
+  }
+  .manager-copy { max-width: 34rem; margin: 0; color: var(--muted); }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: end;
+    margin: 1.6rem 0 0.5rem;
+  }
+  .field { display: flex; flex: 1 1 16rem; flex-direction: column; gap: 0.4rem; }
+  label { font-size: 0.85rem; font-weight: 600; }
+  input {
+    min-width: 0;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, Canvas 86%, transparent);
+    color: inherit;
+    font: inherit;
+  }
+  input:focus-visible,
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  button {
+    padding: 0.75rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 120ms ease, transform 120ms ease;
+  }
+  button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  .hint { margin: 0 0 1.4rem; color: var(--muted); font-size: 0.78rem; }
+  .hint code { color: inherit; }
+  .status { min-height: 1.5em; margin: 0.75rem 0; color: var(--muted); font-size: 0.82rem; }
+  .empty {
+    margin: 0;
+    padding: 1.5rem;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+  }
+  .list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.5rem 0 0.75rem;
+  }
+  .list-title { margin: 0; font-family: var(--font-head); font-size: 1rem; }
+  .clear,
+  .copy {
+    border-color: var(--border);
+    background: transparent;
+    color: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+  .clear { padding: 0.4rem 0.7rem; }
+  ul { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+  .bookmark {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, Canvas 78%, transparent);
+  }
+  .bookmark-details { flex: 1 1 12rem; overflow-wrap: anywhere; }
+  .url { color: inherit; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 0.2em; }
+  .slug {
+    padding: 0.16rem 0.45rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .copy { padding: 0.35rem 0.65rem; }
+  [hidden] { display: none !important; }
+</style>
 
 <script>
-  // CLIENT-SIDE BOUNDARY — runs in the browser only.
-  //
-  // TODO (Step 3): implement the bookmarks feature here.
-  //   1. On form submit, call event.preventDefault() FIRST so the page
-  //      never reloads, then read and validate the original URL.
-  //   2. Generate a short slug with a "mona-" prefix (for example, base62
-  //      of a counter or hash → "mona-7fk2").
-  //   3. Save the original URL and its slug, then persist them in the browser.
-  //   4. Render each saved bookmark into #bookmark-list as a row (li.bookmark) with:
-  //        - the original URL as a link (.url) that opens in a new tab,
-  //        - its short slug shown as a badge (.slug), and
-  //        - a "Copy" button (.copy) that copies the slug.
-  //   5. Toggle empty vs. saved state: hide #empty-state and show #list-header
-  //      (the "Saved bookmarks" heading + "Clear all" button) once at least one
-  //      bookmark exists; reverse it when the list is empty.
-  //   6. Wire the #clear-all button to remove every saved bookmark (clear the
-  //      list, clear browser storage) after a quick confirm.
-  //   7. On page load, read the saved bookmarks from storage and render
-  //      them so the list persists across reloads.
-  //
-  // Because this code lives in a client <script>, browser storage APIs are
-  // safe to use here without breaking the static build.
-  const form = document.getElementById('add-bookmark');
+  import { loadBookmarks, normalizeUrl } from '../lib/bookmarks.js';
+
+  const storageKey = 'mona-bookmarks';
+  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  const form = document.querySelector<HTMLFormElement>('#add-bookmark');
+  const urlInput = document.querySelector<HTMLInputElement>('#url');
+  const list = document.querySelector<HTMLUListElement>('#bookmark-list');
+  const emptyState = document.querySelector<HTMLElement>('#empty-state');
+  const listHeader = document.querySelector<HTMLElement>('#list-header');
+  const status = document.querySelector<HTMLElement>('#bookmark-status');
+  const clearButton = document.querySelector<HTMLButtonElement>('#clear-all');
+  let bookmarks = [];
+
+  function setStatus(message) {
+    if (status) status.textContent = message;
+  }
+
+  function saveBookmarks(nextBookmarks) {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(nextBookmarks));
+      return true;
+    } catch (error) {
+      console.error('Unable to save bookmarks to localStorage.', error);
+      setStatus('Your bookmark could not be saved in this browser.');
+      return false;
+    }
+  }
+
+  function makeSlug() {
+    const usedSlugs = new Set(bookmarks.map((bookmark) => bookmark.slug));
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const bytes = new Uint8Array(4);
+      window.crypto.getRandomValues(bytes);
+      const suffix = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+      const slug = `mona-${suffix}`;
+      if (!usedSlugs.has(slug)) return slug;
+    }
+    throw new Error('Could not generate a unique bookmark slug.');
+  }
+
+  function render() {
+    if (!list || !emptyState || !listHeader) return;
+    list.replaceChildren();
+
+    for (const bookmark of bookmarks) {
+      const item = document.createElement('li');
+      item.className = 'bookmark';
+
+      const details = document.createElement('span');
+      details.className = 'bookmark-details';
+
+      const link = document.createElement('a');
+      link.className = 'url';
+      link.href = bookmark.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = bookmark.url;
+
+      const slug = document.createElement('code');
+      slug.className = 'slug';
+      slug.textContent = bookmark.slug;
+
+      details.append(link, document.createTextNode(' :: '), slug);
+
+      const copyButton = document.createElement('button');
+      copyButton.className = 'copy';
+      copyButton.type = 'button';
+      copyButton.textContent = 'Copy slug';
+      copyButton.addEventListener('click', async () => {
+        try {
+          await window.navigator.clipboard.writeText(bookmark.slug);
+          setStatus(`Copied ${bookmark.slug} to the clipboard.`);
+        } catch (error) {
+          console.error('Unable to copy bookmark slug.', error);
+          setStatus('Could not copy the slug. Select and copy it instead.');
+        }
+      });
+
+      item.append(details, copyButton);
+      list.append(item);
+    }
+
+    const hasBookmarks = bookmarks.length > 0;
+    emptyState.hidden = hasBookmarks;
+    listHeader.hidden = !hasBookmarks;
+  }
+
   form?.addEventListener('submit', (event) => {
-    event.preventDefault(); // keep this — stops the page from reloading
-    // Implement in Step 3.
+    event.preventDefault();
+
+    if (!urlInput) {
+      setStatus('The bookmark form is unavailable. Please reload and try again.');
+      return;
+    }
+
+    let url;
+    try {
+      url = normalizeUrl(urlInput.value);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Enter a valid HTTP or HTTPS URL.');
+      urlInput.focus();
+      return;
+    }
+
+    let slug;
+    try {
+      slug = makeSlug();
+    } catch (error) {
+      console.error('Unable to generate a bookmark slug.', error);
+      setStatus('A unique slug could not be generated. Please try again.');
+      return;
+    }
+
+    const nextBookmarks = [...bookmarks, { url, slug }];
+    if (!saveBookmarks(nextBookmarks)) return;
+
+    bookmarks = nextBookmarks;
+    urlInput.value = '';
+    setStatus(`Saved ${slug}.`);
+    render();
   });
+
+  clearButton?.addEventListener('click', () => {
+    if (!window.confirm('Clear all saved bookmarks from this device?')) return;
+
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch (error) {
+      console.error('Unable to clear bookmarks from localStorage.', error);
+      setStatus('Bookmarks could not be cleared from this browser.');
+      return;
+    }
+
+    bookmarks = [];
+    setStatus('All bookmarks cleared.');
+    render();
+  });
+
+  try {
+    bookmarks = loadBookmarks(window.localStorage.getItem(storageKey));
+  } catch (error) {
+    console.error('Unable to read bookmarks from localStorage.', error);
+    setStatus('Saved bookmarks are unavailable in this browser.');
+  }
+  render();
 </script>
